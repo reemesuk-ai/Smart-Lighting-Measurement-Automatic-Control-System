@@ -1,0 +1,100 @@
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
+
+const int LDR_PIN = A0;
+const int LED_PIN = 9;
+
+// ค่าที่จะทำให้หลอดไฟติดหรือดับ
+const int DARK_VALUE = 150;
+const int BRIGHT_VALUE = 900;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED_PIN, OUTPUT);
+
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("OLED not found!");
+    while (true);
+  }
+
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.println("SMART LIGHTING");
+  display.println("System Starting...");
+  display.display();
+
+  delay(1500);
+}
+
+void loop() {
+  // 1. อ่านค่าแสงเฉลี่ยจาก LDR
+  long total = 0;
+
+  for (int i = 0; i < 10; i++) {
+    total += analogRead(LDR_PIN);
+    delay(5);
+  }
+
+  int lightValue = total / 10;
+
+  // 2. คำนวณความสว่าง LED
+  // แสงน้อย = LED สว่างขึ้น
+  int brightness = map(
+    lightValue,
+    DARK_VALUE, BRIGHT_VALUE,
+    255, 0
+  );
+
+  brightness = constrain(brightness, 0, 255);
+
+  // 3. ควบคุม LED
+  analogWrite(LED_PIN, brightness);
+
+  int percent = map(brightness, 0, 255, 0, 100);
+
+  // 4. แสดงผลบน OLED
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+
+  display.println("SMART LIGHTING");
+  display.println("----------------");
+
+  display.print("Light: ");
+  display.println(lightValue);
+
+  display.print("LED: ");
+  display.print(percent);
+  display.println("%");
+
+  display.println("Mode: AUTO");
+
+  display.display();
+
+  // 5. ส่งข้อมูลไป Serial Monitor
+  Serial.print("Light: ");
+  Serial.print(lightValue);
+  Serial.print(" | LED: ");
+  Serial.print(percent);
+  Serial.println("%");
+
+  delay(100);
+
+  // ส่งข้อมูลไป Serial.Plotter
+  //  Serial.print("Light:");
+  // Serial.print(lightValue);
+  // Serial.print("\tLED:");
+  // Serial.print(percent);
+  // Serial.println("%");
+
+  // delay(100);
+}
+
